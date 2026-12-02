@@ -741,3 +741,7 @@ html.bw #bwMensalModal .modal-legal a:hover{color:#fff}
   .bw-pop-offer,.bw-pop-offer:hover{transform:none;transition:none}
   html.bw .bw-bar-link{transition:none}
 }
+
+/* Cadastro: pergunta opcional "Como conheceu o Simpp?" ocupa a linha toda */
+.form-grid .form-full{grid-column:1/-1}
+.field-opt{font-weight:400;color:#98a2b3}

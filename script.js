@@ -1,3 +1,53 @@
+// ── Origem do visitante (para o painel saber quem veio de anúncio da Meta) ──
+// Guarda a última visita que trouxe informação (UTM, fbclid/gclid ou outro site).
+// Visita direta não apaga uma origem anterior: quem clicou no anúncio e voltou
+// depois digitando o endereço continua contando como anúncio. Vale 90 dias.
+const ORIGEM_CHAVE = 'simpp_origem';
+const ORIGEM_VALIDADE = 90 * 864e5;
+const META = /^(meta|facebook|fb|instagram|ig)$/i;
+const PAGO = /^(paid|cpc|ads?|pago|anuncio|paid_social)$/i;
+
+function classificarOrigem(o) {
+  const src = (o.utm_source || '').toLowerCase();
+  const med = (o.utm_medium || '').toLowerCase();
+  const ref = (o.referrer || '').toLowerCase();
+  if (META.test(src) && PAGO.test(med)) return 'meta_ads';
+  if (META.test(src) || o.fbclid || /(^|\.)(facebook|instagram)\.com$|^fb\.me$/.test(ref)) return 'meta_organico';
+  if (src === 'google' || o.gclid || /(^|\.)google\./.test(ref)) return PAGO.test(med) || o.gclid ? 'google_ads' : 'google';
+  if (src === 'whatsapp' || /whatsapp\.com$|^wa\.me$/.test(ref)) return 'whatsapp';
+  if (src) return src.slice(0, 40);
+  if (ref) return 'outro_site';
+  return 'direto';
+}
+
+function capturarOrigem() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const o = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
+      const v = q.get(k); if (v) o[k] = v.slice(0, 120);
+    });
+    if (q.get('fbclid')) o.fbclid = true;
+    if (q.get('gclid')) o.gclid = true;
+    let ref = '';
+    try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (_) {}
+    if (ref && !/(^|\.)simpp\.com\.br$/.test(ref)) o.referrer = ref;
+    if (!Object.keys(o).length) return; // visita direta: mantém a origem anterior
+    o.origem = classificarOrigem(o);
+    o.em = Date.now();
+    localStorage.setItem(ORIGEM_CHAVE, JSON.stringify(o));
+  } catch (_) {}
+}
+
+function lerOrigem() {
+  try {
+    const o = JSON.parse(localStorage.getItem(ORIGEM_CHAVE) || 'null');
+    if (o && Date.now() - o.em < ORIGEM_VALIDADE) return o;
+  } catch (_) {}
+  return { origem: 'direto' };
+}
+capturarOrigem();
+
 const header = document.getElementById('header');
 const menuToggle = document.getElementById('menuToggle');
 const mainNav = document.getElementById('mainNav');
@@ -270,6 +320,8 @@ modalForm.addEventListener('submit', async (event) => {
   const senha = document.getElementById('inputSenha').value;
   const colaboradores = document.getElementById('inputColaboradores').value;
   const apolices = document.getElementById('inputApolices').value;
+  const comoConheceu = (document.getElementById('inputComoConheceu') || {}).value || '';
+  const origem = lerOrigem();
   const button = document.getElementById('btnSubmit');
   const buttonText = document.getElementById('btnTxt');
   showError('');
@@ -290,7 +342,15 @@ modalForm.addEventListener('submit', async (event) => {
     password: senha,
     options: {
       emailRedirectTo: 'https://crm.simpp.com.br/login.html',
-      data: { full_name: nome, whatsapp, colaboradores, apolices }
+      data: {
+        full_name: nome, whatsapp, colaboradores, apolices,
+        // origem do cadastro (painel admin): automática + o que a pessoa respondeu
+        origem: origem.origem,
+        utm_source: origem.utm_source || null, utm_medium: origem.utm_medium || null,
+        utm_campaign: origem.utm_campaign || null, utm_content: origem.utm_content || null,
+        origem_site: origem.referrer || null,
+        como_conheceu: comoConheceu || null,
+      }
     }
   });
 

@@ -471,3 +471,17 @@ h2{font-size:clamp(32px,3.6vw,48px);line-height:1.1}
 .problem-copy li i{color:#B4533A;background:#FBEDE8}
 @media(max-width:620px){h2,.day-copy h2,.objection-copy h2{font-size:30px;line-height:1.14}.vitrine-head h2{font-size:30px}}
 .hero-2027 .hero-lead strong{color:var(--ink);font-weight:600}
+
+/* Linhas discretas no fundo (mesma ideia dos círculos da tela de login do Simpp) */
+:root{--linhas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='rgba%2858%2C125%2C221%2C.2%29' stroke-width='1'%3E%3Ccircle cx='320' cy='320' r='215'/%3E%3Ccircle cx='320' cy='320' r='300'/%3E%3C/g%3E%3C/svg%3E");--linhas-escuro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='rgba%28255%2C255%2C255%2C.08%29' stroke-width='1'%3E%3Ccircle cx='320' cy='320' r='215'/%3E%3Ccircle cx='320' cy='320' r='300'/%3E%3C/g%3E%3C/svg%3E")}
+.hero-2027{background:var(--linhas) left -330px bottom -360px/640px no-repeat,radial-gradient(ellipse at 78% 38%,#DCE9F8 0%,rgba(232,240,251,.45) 38%,transparent 66%),var(--soft)}
+.vitrine{background:var(--linhas) right -300px top -260px/640px no-repeat,var(--linhas) left -360px bottom 60px/640px no-repeat,linear-gradient(180deg,var(--soft) 0%,#fff 62%)}
+.problem{background:var(--linhas) left -340px bottom -300px/640px no-repeat,#fff}
+.import-section{background:var(--linhas) right -320px top -280px/640px no-repeat,#fff}
+.outcomes{background:var(--linhas) left -350px top 140px/640px no-repeat,var(--linhas) right -330px bottom -260px/640px no-repeat,var(--soft)}
+.product-map{background:var(--linhas) right -320px top -240px/640px no-repeat,#fff}
+.testimonials{background:var(--linhas) left -340px bottom -320px/640px no-repeat,#fff}
+.plans{background:var(--linhas) right -320px top -250px/640px no-repeat,var(--linhas) left -360px bottom -280px/640px no-repeat,var(--soft)}
+.faq{background:var(--linhas) right -340px bottom -300px/640px no-repeat,#fff}
+.day-section{background:var(--linhas-escuro) left -320px bottom -320px/640px no-repeat,radial-gradient(ellipse at 85% 0%,#1D4583 0%,transparent 55%),var(--navy)}
+.objection{background:var(--linhas-escuro) right -300px top -300px/640px no-repeat,linear-gradient(135deg,#17396F,#0F2547)}

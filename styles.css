@@ -485,3 +485,4 @@ h2{font-size:clamp(32px,3.6vw,48px);line-height:1.1}
 .faq{background:var(--linhas) right -340px bottom -300px/640px no-repeat,#fff}
 .day-section{background:var(--linhas-escuro) left -320px bottom -320px/640px no-repeat,radial-gradient(ellipse at 85% 0%,#1D4583 0%,transparent 55%),var(--navy)}
 .objection{background:var(--linhas-escuro) right -300px top -300px/640px no-repeat,linear-gradient(135deg,#17396F,#0F2547)}
+.footer .brand-light{background:none;padding:0;border-radius:0}.footer .brand-logo{width:150px}

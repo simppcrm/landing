@@ -12,7 +12,7 @@
   const quadros = [...telas[1].querySelectorAll('img')];
   const zoomImp = telas[1].querySelector('.h3d-zoom');
   const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const ROTULOS = ['<b>Dashboard Comercial</b> · funil, metas e negócios', '<b>Importação com IA</b> · o Simpp lê o PDF por você'];
+  const ROTULOS = ['<b>Dashboard Comercial</b> · funil, metas e negócios', '<b>Importação de PDF</b> · o Simpp preenche por você'];
   let atual = 0, pausado = false, timers = [];
 
   const depois = (ms, fn) => timers.push(setTimeout(fn, ms));

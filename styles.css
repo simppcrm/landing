@@ -333,22 +333,6 @@ h1{font:800 clamp(48px,5.5vw,74px)/.99 'Plus Jakarta Sans',sans-serif;letter-spa
 .single-plan-features{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px!important;row-gap:14px!important}
 .single-plan-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .single-plan-actions .button{width:100%}
-.modal-price{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 14px;background:var(--blue-50);border:1px solid var(--blue-100);border-radius:12px;padding:14px 16px;margin:18px 0 4px}
-.modal-price span{font-size:11px;color:var(--muted);font-weight:700}
-.modal-price strong{grid-row:span 2;font:800 20px 'Plus Jakarta Sans',sans-serif;color:var(--blue)}
-.modal-price small{font-size:9px;color:var(--brand-muted)}
-.modal-checkout{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--blue);font-size:11px;font-weight:800;text-decoration:none;margin:14px 0 2px;border:0;background:transparent;cursor:pointer;width:100%;font-family:inherit}
-.promotion-popup{position:fixed;right:22px;bottom:22px;z-index:140;width:min(430px,calc(100% - 32px));background:linear-gradient(135deg,var(--blue-700),var(--blue-600));color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:24px;box-shadow:0 28px 70px rgba(13,26,46,.34);display:grid;grid-template-columns:44px 1fr;gap:14px;opacity:0;visibility:hidden;transform:translateY(24px) scale(.97);transition:opacity .3s,visibility .3s,transform .3s}
-.promotion-popup.visible{opacity:1;visibility:visible;transform:none}
-.promotion-close{position:absolute;right:12px;top:12px;width:30px;height:30px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
-.promotion-icon{width:44px;height:44px;border-radius:13px;background:#fff;color:var(--blue);display:grid;place-items:center;font-size:23px;box-shadow:0 10px 24px rgba(13,26,46,.18)}
-.promotion-copy{padding-right:22px}
-.promotion-copy small{display:block;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--blue-100);margin-bottom:7px}
-.promotion-copy strong{display:block;font:800 18px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.025em}
-.promotion-copy p{font-size:12px;line-height:1.55;color:var(--blue-100);margin:8px 0 0}
-.promotion-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;margin-top:3px}
-.promotion-actions .button{min-height:44px}
-.promotion-secondary{border:0;background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer;padding:10px 4px}
 
 @media(max-width:620px){
   .single-plan-wrap{margin-top:45px}
@@ -356,19 +340,11 @@ h1{font:800 clamp(48px,5.5vw,74px)/.99 'Plus Jakarta Sans',sans-serif;letter-spa
   .annual-price>strong{font-size:62px}
   .single-plan-features{grid-template-columns:1fr}
   .single-plan-actions{grid-template-columns:1fr}
-  .promotion-popup{right:12px;bottom:12px;width:calc(100% - 24px);padding:20px;grid-template-columns:38px 1fr;border-radius:17px}
-  .promotion-icon{width:38px;height:38px;border-radius:11px;font-size:20px}
-  .promotion-copy strong{font-size:16px}
-  .promotion-actions{grid-template-columns:1fr}
-  .promotion-secondary{padding:3px}
-  .modal-price{grid-template-columns:1fr auto}
 }
 
-@media(prefers-reduced-motion:reduce){.promotion-popup{transition:none}}
 
-/* Cadastro: pergunta opcional "Como conheceu o Simpp?" ocupa a linha toda */
+/* Cadastro: cada campo ocupa a linha toda */
 .form-grid .form-full{grid-column:1/-1}
-.field-opt{font-weight:400;color:#98a2b3}
 
 /* ===== Visual 2027 (mesma cara do novo Simpp) ===== */
 :root{--ink:#1A2033;--muted:#5F6878;--brand-muted:#7A8598;--line:#E6E9EF;--soft:#F5F7FA;--blue:#2D63AE;--blue-hover:#1E4A8A;--navy:#0F2547;--navy-2:#17396F;--acao:linear-gradient(135deg,#2D63AE,#17396F)}
@@ -486,3 +462,19 @@ h2{font-size:clamp(32px,3.6vw,48px);line-height:1.1}
 .day-section{background:var(--linhas-escuro) left -320px bottom -320px/640px no-repeat,radial-gradient(ellipse at 85% 0%,#1D4583 0%,transparent 55%),var(--navy)}
 .objection{background:var(--linhas-escuro) right -300px top -300px/640px no-repeat,linear-gradient(135deg,#17396F,#0F2547)}
 .footer .brand-light{background:none;padding:0;border-radius:0}.footer .brand-logo{width:150px}
+
+/* Cadastro do teste: curto, cabe inteiro na tela do celular */
+.modal .modal-sub{margin:0;font-size:14px}
+.modal #modalTitle{margin:0 0 6px}
+#modalForm .form-grid{margin:20px 0}
+#modalForm .form-grid input{font-size:16px;font-weight:500}
+#modalForm .form-grid input::placeholder{font-weight:400;color:#98a2b3}
+@media(max-width:620px){
+  .modal{padding:26px 22px}
+  .modal-brand{margin-bottom:18px}
+  .modal h2{font-size:25px}
+}
+
+/* Card anual: o teste é o botão principal, assinar fica em contorno */
+.button-contorno-claro{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.32);box-shadow:none}
+.button-contorno-claro:hover{background:rgba(255,255,255,.08);color:#fff}

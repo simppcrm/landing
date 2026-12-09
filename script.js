@@ -27,7 +27,7 @@ function capturarOrigem() {
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
       const v = q.get(k); if (v) o[k] = v.slice(0, 120);
     });
-    if (q.get('fbclid')) o.fbclid = true;
+    if (q.get('fbclid')) o.fbclid = q.get('fbclid').slice(0, 300);
     if (q.get('gclid')) o.gclid = true;
     let ref = '';
     try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (_) {}
@@ -55,7 +55,6 @@ const modal = document.getElementById('trialModal');
 const modalForm = document.getElementById('modalForm');
 const modalSuccess = document.getElementById('modalSuccess');
 const firstInput = document.getElementById('inputNome');
-const promotionPopup = document.getElementById('promotionPopup');
 
 window.addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 20), { passive: true });
 
@@ -83,7 +82,6 @@ const observer = new IntersectionObserver((entries) => {
 document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 
 function openModal() {
-  closePromotion(false);
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -101,31 +99,6 @@ document.querySelector('[data-close-modal]').addEventListener('click', closeModa
 modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
 document.querySelectorAll('[data-close-modal-link]').forEach((link) => link.addEventListener('click', closeModal));
-
-function closePromotion(persist = true) {
-  if (!promotionPopup) return;
-  promotionPopup.classList.remove('visible');
-  promotionPopup.setAttribute('aria-hidden', 'true');
-  if (persist) {
-    try { sessionStorage.setItem('simpp-promotion-dismissed', 'true'); } catch (error) { /* armazenamento indisponível */ }
-  }
-}
-
-if (promotionPopup) {
-  let dismissed = false;
-  try { dismissed = sessionStorage.getItem('simpp-promotion-dismissed') === 'true'; } catch (error) { /* armazenamento indisponível */ }
-  if (!dismissed) {
-    setTimeout(() => {
-      promotionPopup.classList.add('visible');
-      promotionPopup.setAttribute('aria-hidden', 'false');
-    }, 1400);
-  }
-  document.querySelector('[data-close-promotion]').addEventListener('click', () => closePromotion(true));
-  document.querySelector('[data-promotion-trial]').addEventListener('click', () => {
-    closePromotion(true);
-    openModal();
-  });
-}
 
 document.querySelectorAll('[data-checkout]').forEach((link) => {
   link.addEventListener('click', () => {
@@ -167,8 +140,8 @@ async function sendWelcome(userData) {
         email: userData.email || '',
         nome: userData.nome || '',
         whatsapp: userData.whatsapp || '',
-        colaboradores: userData.colaboradores || '',
-        apolices: userData.apolices || '',
+        colaboradores: '', // o formulário não pergunta mais; a automação ainda espera os campos
+        apolices: '',
         created_at: new Date().toISOString()
       })
     });
@@ -185,9 +158,6 @@ modalForm.addEventListener('submit', async (event) => {
   const whatsapp = document.getElementById('inputWhatsapp').value.trim();
   const whatsappDigits = whatsapp.replace(/\D/g, '');
   const senha = document.getElementById('inputSenha').value;
-  const colaboradores = document.getElementById('inputColaboradores').value;
-  const apolices = document.getElementById('inputApolices').value;
-  const comoConheceu = (document.getElementById('inputComoConheceu') || {}).value || '';
   const origem = lerOrigem();
   const button = document.getElementById('btnSubmit');
   const buttonText = document.getElementById('btnTxt');
@@ -197,39 +167,46 @@ modalForm.addEventListener('submit', async (event) => {
   if (!email || !email.includes('@')) return showError('Informe um e-mail válido.');
   if (whatsappDigits.length < 10 || whatsappDigits.length > 11) return showError('Informe um WhatsApp válido, com DDD.');
   if (senha.length < 6) return showError('A senha precisa ter pelo menos 6 caracteres.');
-  if (!colaboradores) return showError('Informe o número de colaboradores.');
-  if (!apolices) return showError('Informe o número de apólices na carteira.');
   if (!sb) return showError('Não foi possível conectar. Atualize a página e tente novamente.');
 
   button.disabled = true;
   buttonText.textContent = 'Criando sua conta...';
 
-  const { error } = await sb.auth.signUp({
+  const { data, error } = await sb.auth.signUp({
     email,
     password: senha,
     options: {
       emailRedirectTo: 'https://crm.simpp.com.br/login.html',
       data: {
-        full_name: nome, whatsapp, colaboradores, apolices,
-        // origem do cadastro (painel admin): automática + o que a pessoa respondeu
+        full_name: nome, whatsapp,
+        // origem do cadastro (painel admin), detectada automaticamente
         origem: origem.origem,
         utm_source: origem.utm_source || null, utm_medium: origem.utm_medium || null,
         utm_campaign: origem.utm_campaign || null, utm_content: origem.utm_content || null,
         origem_site: origem.referrer || null,
-        como_conheceu: comoConheceu || null,
+        fbclid: typeof origem.fbclid === 'string' ? origem.fbclid : null,
       }
     }
   });
 
   if (error) {
     button.disabled = false;
-    buttonText.textContent = 'Criar conta e testar grátis';
+    buttonText.textContent = 'Criar conta grátis';
     showError(error.message.includes('already registered') ? 'Este e-mail já está cadastrado. Acesse o Simpp para entrar.' : 'Não foi possível criar sua conta. Tente novamente.');
     return;
   }
 
+  // E-mail que já tem conta: o Supabase não devolve erro, devolve um usuário sem
+  // identidades. Não é conta nova, então não conta como teste na Meta.
+  if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    button.disabled = false;
+    buttonText.textContent = 'Criar conta grátis';
+    showError('Este e-mail já está cadastrado. Acesse o Simpp para entrar.');
+    return;
+  }
+
   await sb.auth.signOut();
-  await sendWelcome({ email, nome, whatsapp, colaboradores, apolices });
+  await sendWelcome({ email, nome, whatsapp });
 
   if (typeof window.fbq !== 'undefined') {
     window.fbq('track', 'Lead');

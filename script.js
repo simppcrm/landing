@@ -1,11 +1,16 @@
 // ── Origem do visitante (para o painel saber quem veio de anúncio da Meta) ──
 // Guarda a última visita que trouxe informação (UTM, fbclid/gclid ou outro site).
-// Visita direta não apaga uma origem anterior: quem clicou no anúncio e voltou
-// depois digitando o endereço continua contando como anúncio. Vale 90 dias.
+// Visita direta não apaga uma origem anterior, e visita comum não apaga um anúncio:
+// quem clicou no anúncio e voltou depois pelo Google ou digitando o endereço
+// continua contando como anúncio. Vale 90 dias (o Safari pode apagar antes).
+// Fica em três lugares: cookie de .simpp.com.br (assine. e www. enxergam o mesmo),
+// localStorage e memória (navegador que bloqueia os outros dois).
 const ORIGEM_CHAVE = 'simpp_origem';
 const ORIGEM_VALIDADE = 90 * 864e5;
-const META = /^(meta|facebook|fb|instagram|ig)$/i;
+const META = /^(meta|facebook|fb|instagram|ig|an|msg|messenger)$/i;
 const PAGO = /^(paid|cpc|ads?|pago|anuncio|paid_social)$/i;
+const ORIGEM_PAGA = /_ads$/;
+let origemMemoria = null;
 
 function classificarOrigem(o) {
   const src = (o.utm_source || '').toLowerCase();
@@ -20,33 +25,70 @@ function classificarOrigem(o) {
   return 'direto';
 }
 
-function capturarOrigem() {
+function lerCookie(nome) {
   try {
-    const q = new URLSearchParams(location.search);
-    const o = {};
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
-      const v = q.get(k); if (v) o[k] = v.slice(0, 120);
-    });
-    if (q.get('fbclid')) o.fbclid = q.get('fbclid').slice(0, 300);
-    if (q.get('gclid')) o.gclid = true;
-    let ref = '';
-    try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (_) {}
-    if (ref && !/(^|\.)simpp\.com\.br$/.test(ref)) o.referrer = ref;
-    if (!Object.keys(o).length) return; // visita direta: mantém a origem anterior
-    o.origem = classificarOrigem(o);
-    o.em = Date.now();
-    localStorage.setItem(ORIGEM_CHAVE, JSON.stringify(o));
+    const par = document.cookie.split('; ').find((c) => c.startsWith(nome + '='));
+    return par ? decodeURIComponent(par.slice(nome.length + 1)) : '';
+  } catch (_) { return ''; }
+}
+
+function origemGuardada() {
+  const lidas = [origemMemoria];
+  try { lidas.push(JSON.parse(lerCookie(ORIGEM_CHAVE) || 'null')); } catch (_) {}
+  try { lidas.push(JSON.parse(localStorage.getItem(ORIGEM_CHAVE) || 'null')); } catch (_) {}
+  const validas = lidas.filter((o) => o && o.origem && Date.now() - o.em < ORIGEM_VALIDADE);
+  // anúncio vale mais que visita comum; entre iguais, a mais recente
+  validas.sort((a, b) => (ORIGEM_PAGA.test(b.origem) - ORIGEM_PAGA.test(a.origem)) || b.em - a.em);
+  return validas[0] || null;
+}
+
+function guardarOrigem(o) {
+  origemMemoria = o;
+  const texto = JSON.stringify(o);
+  try { localStorage.setItem(ORIGEM_CHAVE, texto); } catch (_) {}
+  try {
+    const dominio = /(^|\.)simpp\.com\.br$/.test(location.hostname) ? '; domain=.simpp.com.br' : '';
+    const seguro = location.protocol === 'https:' ? '; secure' : '';
+    const resta = Math.max(0, Math.round((o.em + ORIGEM_VALIDADE - Date.now()) / 1000));
+    document.cookie = `${ORIGEM_CHAVE}=${encodeURIComponent(texto)}; path=/; max-age=${resta}; samesite=lax${dominio}${seguro}`;
   } catch (_) {}
 }
 
-function lerOrigem() {
-  try {
-    const o = JSON.parse(localStorage.getItem(ORIGEM_CHAVE) || 'null');
-    if (o && Date.now() - o.em < ORIGEM_VALIDADE) return o;
-  } catch (_) {}
-  return { origem: 'direto' };
+function capturarOrigem() {
+  const q = new URLSearchParams(location.search);
+  const o = {};
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((k) => {
+    const v = q.get(k); if (v) o[k] = v.slice(0, 120);
+  });
+  if (q.get('fbclid')) o.fbclid = q.get('fbclid').slice(0, 300);
+  if (q.get('gclid')) o.gclid = true;
+  let ref = '';
+  try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (_) {}
+  if (ref && !/(^|\.)simpp\.com\.br$/.test(ref)) o.referrer = ref;
+
+  const anterior = origemGuardada();
+  let atual = anterior;
+  if (Object.keys(o).length) {
+    o.origem = classificarOrigem(o);
+    o.em = Date.now();
+    o.pista = o.utm_source ? 'utm' : o.fbclid || o.gclid ? 'clique' : 'site';
+    if (!anterior || !ORIGEM_PAGA.test(anterior.origem) || ORIGEM_PAGA.test(o.origem)) atual = o;
+  }
+  // regrava também a anterior: leva para o cookie quem só tinha no localStorage
+  if (atual) guardarOrigem(atual);
 }
-capturarOrigem();
+
+function lerOrigem() {
+  const o = origemGuardada();
+  if (o) return o;
+  // Sem parâmetro nenhum, ainda dá para saber que veio da Meta: navegador de dentro
+  // do Instagram/Facebook, ou cookie _fbc que o pixel grava quando há clique.
+  // Não dá para afirmar que foi anúncio, então entra como Instagram/Facebook.
+  if (/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) return { origem: 'meta_organico', pista: 'navegador' };
+  if (lerCookie('_fbc')) return { origem: 'meta_organico', pista: 'cookie_meta' };
+  return { origem: 'direto', pista: 'nenhuma' };
+}
+try { capturarOrigem(); } catch (_) {}
 
 const header = document.getElementById('header');
 const menuToggle = document.getElementById('menuToggle');
@@ -55,6 +97,7 @@ const modal = document.getElementById('trialModal');
 const modalForm = document.getElementById('modalForm');
 const modalSuccess = document.getElementById('modalSuccess');
 const firstInput = document.getElementById('inputNome');
+const campoConheceu = document.getElementById('campoConheceu');
 
 window.addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 20), { passive: true });
 
@@ -82,6 +125,8 @@ const observer = new IntersectionObserver((entries) => {
 document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 
 function openModal() {
+  // só pergunta a quem chegou sem nenhuma pista; quem veio marcado vê 4 campos
+  campoConheceu.hidden = lerOrigem().origem !== 'direto';
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -159,6 +204,7 @@ modalForm.addEventListener('submit', async (event) => {
   const whatsappDigits = whatsapp.replace(/\D/g, '');
   const senha = document.getElementById('inputSenha').value;
   const origem = lerOrigem();
+  const comoConheceu = campoConheceu.hidden ? '' : document.getElementById('inputComoConheceu').value;
   const button = document.getElementById('btnSubmit');
   const buttonText = document.getElementById('btnTxt');
   showError('');
@@ -184,6 +230,8 @@ modalForm.addEventListener('submit', async (event) => {
         utm_source: origem.utm_source || null, utm_medium: origem.utm_medium || null,
         utm_campaign: origem.utm_campaign || null, utm_content: origem.utm_content || null,
         origem_site: origem.referrer || null,
+        origem_pista: origem.pista || null,
+        como_conheceu: comoConheceu || null,
         fbclid: typeof origem.fbclid === 'string' ? origem.fbclid : null,
       }
     }

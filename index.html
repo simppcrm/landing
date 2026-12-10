@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;750;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
   <script>
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
     n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
@@ -327,6 +327,7 @@
           <label class="form-full">WhatsApp<input type="tel" id="inputWhatsapp" placeholder="(00) 00000-0000" autocomplete="tel" inputmode="tel" required></label>
           <label class="form-full">E-mail<input type="email" id="inputEmail" placeholder="seu@email.com" autocomplete="email" inputmode="email" required></label>
           <label class="form-full">Crie uma senha<input type="password" id="inputSenha" placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6" required></label>
+          <label class="form-full" id="campoConheceu" hidden>Como conheceu o Simpp? (opcional)<select id="inputComoConheceu"><option value="" selected>Selecione</option><option value="Anúncio no Instagram/Facebook">Anúncio no Instagram/Facebook</option><option value="Instagram do Simpp">Instagram do Simpp</option><option value="Indicação de um colega">Indicação de um colega</option><option value="Grupo de WhatsApp">Grupo de WhatsApp</option><option value="Google">Google</option><option value="Outro">Outro</option></select></label>
         </div>
         <button class="button button-primary button-block" type="submit" id="btnSubmit"><span id="btnTxt">Criar conta grátis</span><i class="ti ti-arrow-right"></i></button><div class="form-error" id="formErro" role="alert"></div><small class="modal-legal"><i class="ti ti-lock"></i> Seus dados são usados apenas para criar sua conta.</small>
       </form>
@@ -335,7 +336,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=11"></script>
+  <script src="script.js?v=12"></script>
   <script src="hero.js?v=2"></script>
 </body>
 </html>

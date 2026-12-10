@@ -478,3 +478,5 @@ h2{font-size:clamp(32px,3.6vw,48px);line-height:1.1}
 /* Card anual: o teste é o botão principal, assinar fica em contorno */
 .button-contorno-claro{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.32);box-shadow:none}
 .button-contorno-claro:hover{background:rgba(255,255,255,.08);color:#fff}
+#modalForm .form-grid [hidden]{display:none}
+#modalForm .form-grid select{font-size:16px;font-weight:500}

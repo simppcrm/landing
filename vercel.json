@@ -1,7 +1,4 @@
 {
-  "functions": {
-    "api/checkout.js": { "maxDuration": 10 }
-  },
   "redirects": [
     {
       "source": "/login",

@@ -124,19 +124,33 @@ const observer = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 
+// Indicação de parceiro (simpp.com.br/i/CODIGO): fica guardada 30 dias neste
+// navegador, para valer mesmo se o corretor só criar a conta outro dia.
+const INDICACAO_CHAVE = 'simpp_indicacao';
+const INDICACAO_DIAS = 30;
+const indicacao = {
+  ler() {
+    try {
+      const v = JSON.parse(localStorage.getItem(INDICACAO_CHAVE) || 'null');
+      if (v && v.codigo && v.ate > Date.now()) return v.codigo;
+      localStorage.removeItem(INDICACAO_CHAVE);
+    } catch {}
+    return '';
+  },
+  gravar(codigo) {
+    try { localStorage.setItem(INDICACAO_CHAVE, JSON.stringify({ codigo, ate: Date.now() + INDICACAO_DIAS * 864e5 })); } catch {}
+  },
+  apagar() { try { localStorage.removeItem(INDICACAO_CHAVE); } catch {} },
+};
 const campoIndicacao = document.getElementById('inputIndicacao');
-const indicacaoLink = new URLSearchParams(location.search).get('indicacao');
-if (campoIndicacao) {
-  try { campoIndicacao.value = sessionStorage.getItem('simpp_indicacao') || ''; } catch {}
-  if (indicacaoLink) {
-    campoIndicacao.value = indicacaoLink.toUpperCase().slice(0,6);
-    try { sessionStorage.setItem('simpp_indicacao', campoIndicacao.value); } catch {}
-  }
-}
+const indicacaoLink = (new URLSearchParams(location.search).get('indicacao') || '').trim().toUpperCase().slice(0, 6);
+if (indicacaoLink) indicacao.gravar(indicacaoLink);
+const indicacaoGuardada = indicacao.ler();
+if (campoIndicacao) campoIndicacao.value = indicacaoGuardada;
 
 function openModal() {
   // só pergunta a quem chegou sem nenhuma pista; quem veio marcado vê 4 campos
-  campoConheceu.hidden = lerOrigem().origem !== 'direto';
+  campoConheceu.hidden = lerOrigem().origem !== 'direto' || !!campoIndicacao?.value.trim();
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -228,10 +242,13 @@ modalForm.addEventListener('submit', async (event) => {
   button.disabled = true;
   buttonText.textContent = 'Criando sua conta...';
 
-  const codigo = campoIndicacao?.value.trim().toUpperCase() || '';
+  let codigo = campoIndicacao?.value.trim().toUpperCase() || '';
   if (codigo) {
     const {data: valido, error: falha} = await Promise.resolve(sb.rpc('simpp_codigo_valido', {codigo})).catch(() => ({error:true}));
-    if (!valido || falha) {
+    // Código guardado de um link antigo que não vale mais (parceiro inativo):
+    // segue sem indicação em vez de travar o cadastro.
+    if (!valido && !falha && codigo === indicacaoGuardada) { indicacao.apagar(); codigo = ''; }
+    else if (!valido || falha) {
       button.disabled = false;
       buttonText.textContent = 'Criar conta grátis';
       return showError(falha ? 'Não foi possível validar a indicação. Tente novamente.' : 'Código de indicação inválido ou inativo. Confira o código.');
@@ -246,7 +263,7 @@ modalForm.addEventListener('submit', async (event) => {
         full_name: nome, whatsapp,
         ...(codigo ? {codigo_indicacao: codigo} : {}),
         // origem do cadastro (painel admin), detectada automaticamente
-        origem: origem.origem,
+        origem: codigo && origem.origem === 'direto' ? 'parceiro' : origem.origem,
         utm_source: origem.utm_source || null, utm_medium: origem.utm_medium || null,
         utm_campaign: origem.utm_campaign || null, utm_content: origem.utm_content || null,
         origem_site: origem.referrer || null,
@@ -273,7 +290,7 @@ modalForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  try { sessionStorage.removeItem('simpp_indicacao'); } catch {}
+  indicacao.apagar();
   await sb.auth.signOut();
   await sendWelcome({ email, nome, whatsapp });
 

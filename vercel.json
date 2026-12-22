@@ -1,6 +1,11 @@
 {
   "redirects": [
-    { "source": "/i/:codigo", "destination": "https://www.simpp.com.br/?indicacao=:codigo", "permanent": false },
+    {
+      "source": "/i/:codigo",
+      "missing": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview).*" }],
+      "destination": "https://www.simpp.com.br/?indicacao=:codigo",
+      "permanent": false
+    },
     {
       "source": "/login",
       "destination": "https://crm.simpp.com.br/login.html",
@@ -38,6 +43,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/obrigado", "destination": "/obrigado.html" }
+    { "source": "/obrigado", "destination": "/obrigado.html" },
+    { "source": "/i/:codigo", "destination": "/convite.html" }
   ]
 }

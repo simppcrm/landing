@@ -1,5 +1,6 @@
 {
   "redirects": [
+    { "source": "/i/:codigo", "destination": "https://www.simpp.com.br/?indicacao=:codigo", "permanent": false },
     {
       "source": "/login",
       "destination": "https://crm.simpp.com.br/login.html",

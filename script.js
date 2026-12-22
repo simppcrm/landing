@@ -124,6 +124,16 @@ const observer = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 
+const campoIndicacao = document.getElementById('inputIndicacao');
+const indicacaoLink = new URLSearchParams(location.search).get('indicacao');
+if (campoIndicacao) {
+  try { campoIndicacao.value = sessionStorage.getItem('simpp_indicacao') || ''; } catch {}
+  if (indicacaoLink) {
+    campoIndicacao.value = indicacaoLink.toUpperCase().slice(0,6);
+    try { sessionStorage.setItem('simpp_indicacao', campoIndicacao.value); } catch {}
+  }
+}
+
 function openModal() {
   // só pergunta a quem chegou sem nenhuma pista; quem veio marcado vê 4 campos
   campoConheceu.hidden = lerOrigem().origem !== 'direto';
@@ -218,6 +228,15 @@ modalForm.addEventListener('submit', async (event) => {
   button.disabled = true;
   buttonText.textContent = 'Criando sua conta...';
 
+  const codigo = campoIndicacao?.value.trim().toUpperCase() || '';
+  if (codigo) {
+    const {data: valido, error: falha} = await Promise.resolve(sb.rpc('simpp_codigo_valido', {codigo})).catch(() => ({error:true}));
+    if (!valido || falha) {
+      button.disabled = false;
+      buttonText.textContent = 'Criar conta grátis';
+      return showError(falha ? 'Não foi possível validar a indicação. Tente novamente.' : 'Código de indicação inválido ou inativo. Confira o código.');
+    }
+  }
   const { data, error } = await sb.auth.signUp({
     email,
     password: senha,
@@ -225,6 +244,7 @@ modalForm.addEventListener('submit', async (event) => {
       emailRedirectTo: 'https://crm.simpp.com.br/login.html',
       data: {
         full_name: nome, whatsapp,
+        ...(codigo ? {codigo_indicacao: codigo} : {}),
         // origem do cadastro (painel admin), detectada automaticamente
         origem: origem.origem,
         utm_source: origem.utm_source || null, utm_medium: origem.utm_medium || null,
@@ -253,6 +273,7 @@ modalForm.addEventListener('submit', async (event) => {
     return;
   }
 
+  try { sessionStorage.removeItem('simpp_indicacao'); } catch {}
   await sb.auth.signOut();
   await sendWelcome({ email, nome, whatsapp });
 
